@@ -338,15 +338,20 @@ const escribe=()=>{if(l>=lineas.length)return;c+=2;if(c>=lineas[l].length){el.in
 if(quieto)while(l<lineas.length)escribe();else setInterval(()=>{if(!document.hidden&&abierto)escribe()},32);
 // música: el reproductor de YouTube está más abajo en la página
 const DESDE=147.7,HASTA=173.6;
-let yt,lista=false,sono=false;
-const suena=()=>{if(lista){yt.unMute();yt.setVolume(80);yt.playVideo()}};
-setInterval(()=>{if(!lista||!sono||yt.getPlayerState()!==1)return;const s=yt.getCurrentTime();if(s>HASTA||s<DESDE-2){yt.seekTo(DESDE,true);return}yt.setVolume(80*min(1,max(.05,(HASTA-s)/1.2),max(.15,(s-DESDE+.3)/.8)))},120);
-window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:'2xtKhqbNBoY',width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,controls:1,start:147},events:{
-  onReady:()=>{lista=true;yt.cueVideoById({videoId:'2xtKhqbNBoY',startSeconds:DESDE});if(abierto)suena()},
-  onStateChange:e=>{if(e.data===1){sono=true;$('avisa').hidden=true;if(!abierto)abre()}if(e.data===0){yt.seekTo(DESDE);yt.playVideo()}}}})};
+let yt,lista=false,sono=false,previa=false;
+const oye=()=>lista&&yt.getPlayerState()===1&&!yt.isMuted();
+const suena=()=>{if(!lista)return;if(!sono)yt.seekTo(DESDE,true);previa=false;yt.unMute();yt.setVolume(80);yt.playVideo()};
+setInterval(()=>{if(!lista||yt.getPlayerState()!==1)return;const s=yt.getCurrentTime();if(s>HASTA||s<DESDE-2){yt.seekTo(DESDE,true);return}if(!previa)yt.setVolume(80*min(1,max(.05,(HASTA-s)/1.2),max(.15,(s-DESDE+.3)/.8)))},120);
+window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:'2xtKhqbNBoY',width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,controls:1,start:Math.floor(DESDE)},events:{
+  onReady:()=>{lista=true;yt.setVolume(80);yt.loadVideoById({videoId:'2xtKhqbNBoY',startSeconds:DESDE});
+    setTimeout(()=>{if(!abierto&&!oye()){previa=true;yt.mute();yt.playVideo()}},1800)},
+  onStateChange:e=>{if(e.data===1&&!previa&&!yt.isMuted()){sono=true;$('avisa').hidden=true;if(!abierto)abre()}if(e.data===0){yt.seekTo(DESDE);yt.playVideo()}}}})};
 {const g=document.createElement('script');g.src='https://www.youtube.com/iframe_api';document.head.append(g)}
-const abre=()=>{if(abierto)return;abierto=true;$('abre').classList.add('ya');$('abre').tabIndex=-1;if(!sono){suena();setTimeout(()=>{if(!sono)$('avisa').hidden=false},3500)}};
+const revisa=()=>{if(oye()){sono=true;$('avisa').hidden=true}else if(!document.hidden)$('avisa').hidden=false};
+const abre=()=>{if(abierto)return;abierto=true;$('abre').classList.add('ya');$('abre').tabIndex=-1;if(!sono){suena();setTimeout(revisa,4000)}};
 $('abre').onclick=abre;
+// cualquier toque sobre el ramo vuelve a intentar, si todavía no suena
+addEventListener('pointerup',()=>{if(abierto&&!sono&&!oye()){suena();setTimeout(revisa,1500)}});
 $('avisa').onclick=()=>{suena();$('musica').scrollIntoView({behavior:'smooth'})};
 $('otra').onclick=()=>{if(lista){yt.seekTo(DESDE);suena()}if(!quieto)T=0;zo=0;acer=1;giro=-.35;manual=-99;limpia();$('quien').textContent='para Scarleth';if(quieto)while(l<lineas.length)escribe()};
 }}
