@@ -22,12 +22,13 @@ body{color:#c9d3e6;font:13px/1.55 "JetBrains Mono",Consolas,monospace}
 #cod b{font-weight:400;color:#7fb0ff}#cod u{text-decoration:none;color:#ffc27a}#cod em{font-style:normal;color:#8fe0c4}
 #cod div:last-child span::after{content:"";display:inline-block;width:.55em;height:1.1em;vertical-align:-.2em;background:#fff}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-#musica{height:100vh;height:100svh;padding:18px;display:grid;place-content:center;justify-items:center;gap:20px;grid-template-columns:minmax(0,1fr)}
+#musica{position:fixed;inset:0;z-index:9;background:#000;transform:translateY(130vh);text-align:center;padding:18px;display:grid;place-content:center;justify-items:center;gap:20px;grid-template-columns:minmax(0,1fr)}
 #musica button{font:inherit;font-size:14px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#1a2747;color:#dfe9ff;cursor:pointer}
 #pie div{display:flex;gap:14px}#pie #nota{min-width:44px;color:#4c5a78;font-size:15px}
+#musica.ve{transform:none}
+#pide{margin:0;color:#fff;font-size:17px;line-height:1.5}
 #mus{width:min(320px,100%);aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#0b1020}
 #mus iframe{display:block;width:100%;height:100%;border:0}
-#avisa{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);white-space:nowrap;font:inherit;font-size:14px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#dfe9ff;color:#0b1433;cursor:pointer}
 #quien{transition:opacity .9s}
 #abre{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;border:0;background:#000;color:#fff;font:500 18px "JetBrains Mono",Consolas,monospace;cursor:pointer;transition:opacity .8s}
 #abre svg{width:92px;animation:flota 3s ease-in-out infinite}
@@ -41,10 +42,9 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 <canvas id="ramo" role="img" aria-label="Ramo de lirios y rosas que gira, con una mariposa azul"></canvas>
 <div id="pie"><span id="quien">para Scarleth</span><div><button id="nota" aria-label="Ver la música">♪</button><button id="otra">Repetir</button></div></div>
 <div id="cod" aria-hidden="true"></div>
-<button id="avisa" hidden>Toca aquí para poner la música</button>
-<button id="abre"><svg viewBox="0 0 100 80" aria-hidden="true"><path fill="#2f7bff" d="M48 38C40 8 10 2 5 12s6 30 38 30C18 44 14 60 22 68s24-4 26-26zM52 38C60 8 90 2 95 12s-6 30-38 30c25 2 29 18 21 26s-24-4-26-26z"/><path fill="#9cc6ff" d="M46 38C38 18 20 12 16 18s8 18 30 20zM54 38c8-20 26-26 30-20s-8 18-30 20z"/><path stroke="#dfe9ff" stroke-width="3" stroke-linecap="round" d="M50 28v32"/></svg>Toca para abrir</button>
+<button id="abre"><svg viewBox="0 0 100 80" aria-hidden="true"><path fill="#2f7bff" d="M48 38C40 8 10 2 5 12s6 30 38 30C18 44 14 60 22 68s24-4 26-26zM52 38C60 8 90 2 95 12s-6 30-38 30c25 2 29 18 21 26s-24-4-26-26z"/><path fill="#9cc6ff" d="M46 38C38 18 20 12 16 18s8 18 30 20zM54 38c8-20 26-26 30-20s-8 18-30 20z"/><path stroke="#dfe9ff" stroke-width="3" stroke-linecap="round" d="M50 28v32"/></svg><span id="dice">Toca para abrir</span></button>
 </main>
-<section id="musica" aria-label="Música"><div id="mus"><div id="yt"></div></div><button id="vuelve" tabindex="-1">Volver al ramo</button></section>
+<section id="musica" aria-label="Música" inert><p id="pide"></p><div id="mus"><div id="yt"></div></div><button id="vuelve">Volver al ramo</button></section>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('ramo'),quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -341,27 +341,31 @@ const escribe=()=>{if(l>=lineas.length)return;c+=2;if(c>=lineas[l].length){el.in
 if(quieto)while(l<lineas.length)escribe();else setInterval(()=>{if(!document.hidden&&abierto)escribe()},32);
 // música: el reproductor de YouTube está más abajo en la página
 const DESDE=147.7,HASTA=173.6;
-let yt,lista=false,sono=false,previa=true,desde0=0;
+let yt,lista=false,sono=false,previa=true,toco=false,pidiendo=false,desde0=0;
+const VIDEO={videoId:'2xtKhqbNBoY',startSeconds:DESDE};
 const oye=()=>lista&&yt.getPlayerState()===1&&!yt.isMuted();
-// la canción siempre parte en silencio; el toque solo le sube el volumen
-const enSilencio=()=>{previa=true;desde0=Date.now();yt.mute();yt.playVideo()};
-const suena=()=>{if(!lista||sono)return;if(yt.getPlayerState()!==1){if(Date.now()-desde0>2500)enSilencio();return}
-  previa=false;yt.seekTo(DESDE,true);yt.unMute();yt.setVolume(80);yt.playVideo();
-  setTimeout(()=>{if(oye()){sono=true;$('avisa').hidden=true}else if(yt.getPlayerState()!==3)enSilencio()},900)};
-setInterval(()=>{if(abierto&&!sono&&previa)suena()},400);
+const panel=x=>{$('musica').classList.toggle('ve',x);$('musica').inert=!x};
+const abre=()=>{if(abierto)return;abierto=true;$('abre').classList.add('ya');$('abre').tabIndex=-1};
+const listo=()=>{sono=true;previa=false;if(pidiendo){pidiendo=false;panel(false)}abre()};
+// si el teléfono no deja subir el volumen desde aquí, se muestra el reproductor para tocarlo directamente
+const pide=()=>{if(sono||pidiendo)return;pidiendo=true;previa=false;$('pide').textContent='Toca ▶ en la canción y se abre tu ramo';$('vuelve').textContent='Abrir sin música';
+  if(lista){yt.pauseVideo();setTimeout(()=>{yt.unMute();yt.setVolume(80);yt.cueVideoById(VIDEO)},250)}panel(true)};
+const juzga=n=>{if(sono||pidiendo)return;if(oye())listo();else if(n<5&&yt.getPlayerState()===3)setTimeout(()=>juzga(n+1),600);else pide()};
+// la canción parte en silencio y el primer toque le sube el volumen
+const enSilencio=()=>{desde0=Date.now();yt.mute();yt.playVideo()};
+const suena=()=>{if(!lista||sono||pidiendo||!previa)return;
+  if(yt.getPlayerState()!==1){if(Date.now()-desde0>9000)enSilencio();return}
+  previa=false;yt.seekTo(DESDE,true);yt.unMute();yt.setVolume(80);yt.playVideo();setTimeout(()=>juzga(0),1100)};
+setInterval(()=>{if(toco)suena()},300);
 setInterval(()=>{if(!lista||yt.getPlayerState()!==1)return;const s=yt.getCurrentTime();if(s>HASTA||s<DESDE-2){yt.seekTo(DESDE,true);return}if(!previa)yt.setVolume(80*min(1,max(.05,(HASTA-s)/1.2),max(.15,(s-DESDE+.3)/.8)))},120);
 window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:'2xtKhqbNBoY',width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,controls:1,start:Math.floor(DESDE)},events:{
-  onReady:()=>{lista=true;yt.mute();desde0=Date.now();yt.loadVideoById({videoId:'2xtKhqbNBoY',startSeconds:DESDE})},
-  onStateChange:e=>{if(e.data===1&&oye()){sono=true;previa=false;$('avisa').hidden=true}if(e.data===0){yt.seekTo(DESDE);yt.playVideo()}}}})};
+  onReady:()=>{lista=true;if(pidiendo){yt.cueVideoById(VIDEO);return}enSilencio()},
+  onError:()=>{if(toco)abre()},
+  onStateChange:e=>{if(e.data===1&&pidiendo){if(yt.isMuted())yt.unMute();listo()}if(e.data===0){yt.seekTo(DESDE);yt.playVideo()}}}})};
 {const g=document.createElement('script');g.src='https://www.youtube.com/iframe_api';document.head.append(g)}
-const verMusica=x=>{$('vuelve').tabIndex=x?0:-1;$(x?'musica':'todo').scrollIntoView()};
-$('nota').onclick=()=>verMusica(true);$('vuelve').onclick=()=>verMusica(false);
-const revisa=()=>{if(oye()){sono=true;$('avisa').hidden=true}else if(!document.hidden)$('avisa').hidden=false};
-const abre=()=>{if(abierto)return;abierto=true;$('abre').classList.add('ya');$('abre').tabIndex=-1;if(!sono){suena();setTimeout(revisa,8000)}};
-$('abre').onclick=abre;
-// cualquier toque sobre el ramo vuelve a intentar, si todavía no suena
-addEventListener('pointerup',()=>{if(abierto&&!sono)suena()});
-$('avisa').onclick=()=>{suena();verMusica(true)};
-$('otra').onclick=()=>{if(lista){yt.seekTo(DESDE);if(sono)yt.playVideo();else suena()}if(!quieto)T=0;zo=0;acer=1;giro=-.35;manual=-99;limpia();$('quien').textContent='para Scarleth';if(quieto)while(l<lineas.length)escribe()};
+$('nota').onclick=()=>{$('pide').textContent='';$('vuelve').textContent='Volver al ramo';panel(true)};
+$('vuelve').onclick=()=>{panel(false);if(pidiendo){pidiendo=false;abre()}};
+$('abre').onclick=()=>{if(toco)return;toco=true;$('dice').textContent='Preparando tu ramo…';suena();setTimeout(()=>{if(!abierto)pide()},16000)};
+$('otra').onclick=()=>{if(lista&&sono){yt.seekTo(DESDE);yt.playVideo()}if(!quieto)T=0;zo=0;acer=1;giro=-.35;manual=-99;limpia();$('quien').textContent='para Scarleth';if(quieto)while(l<lineas.length)escribe()};
 }}
 </script></body></html>
